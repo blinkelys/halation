@@ -18,7 +18,19 @@ The `public` folder is served by a Cloudflare Worker, set up in `wrangler.jsonc`
 
 ## Use
 
-Pick a style and colours in the right-hand panel, then adjust shape, motion, focus, grain and effects. Drag on the image to place the sharp area. Settings are kept in the browser.
+Pick a style and colours in the right-hand panel, then adjust shape, motion, focus, grain and effects. Drag on the image to place the sharp area. Settings are kept in the browser. Double-click a slider to reset it, or the image to reset the sharp area.
+
+### Shows
+
+The Show tab runs saved looks as cues:
+
+- A project holds any number of sequences, and a sequence holds cues in order.
+- A cue is a saved look or a black. Each has a fade time. Set a hold time to move on automatically, or leave it empty to wait for Go.
+- Looks with the same style and number of colours morph into each other. Others crossfade.
+- Blackout fades the output to black without changing the cue.
+- Pause also holds automatic cues.
+
+Projects are saved in this browser only. Use Export to back one up or move it to another computer.
 
 | Key | Action |
 | --- | --- |
@@ -27,10 +39,15 @@ Pick a style and colours in the right-hand panel, then adjust shape, motion, foc
 | R | Shuffle |
 | Space | Pause or play |
 | S | Save PNG |
+| Right, Page Down | Next cue |
+| Left, Page Up | Previous cue |
+| B or . | Blackout |
 
 ## Code
 
 - `public/src/shaders.js`: gradient shader and finishing shader
 - `public/src/renderer.js`: WebGL setup and the two drawing passes
 - `public/src/settings.js`: styles, palettes and slider definitions. Add a slider by adding a row and using its key as a uniform.
+- `public/src/player.js`: fades between looks, and black levels
+- `public/src/show.js`: projects, sequences, cues and the Show tab
 - `public/src/app.js`: panel, full view and shortcuts

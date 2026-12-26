@@ -66,7 +66,7 @@ function restore(saved) {
   if (!saved || typeof saved !== 'object') return s;
   if (STYLES[saved.style]) s.style = saved.style;
   const ok = c => /^#[0-9a-f]{6}$/i.test(c);
-  if (Array.isArray(saved.colors) && saved.colors.length > 1 && saved.colors.length < 7 && saved.colors.every(ok)) s.colors = saved.colors;
+  if (Array.isArray(saved.colors) && saved.colors.length > 1 && saved.colors.length < 7 && saved.colors.every(ok)) s.colors = [...saved.colors];
   for (const g of GROUPS) {
     for (const [k, , min, max] of g.rows) if (saved[k] >= min && saved[k] <= max) s[k] = +saved[k];
     if (g.check && typeof saved[g.check[0]] === 'boolean') s[g.check[0]] = saved[g.check[0]];

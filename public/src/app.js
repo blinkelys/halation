@@ -5,34 +5,36 @@ const KEY = 'halation';
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
-let state = restore(saved);
+let state = restore(saved); // the look being edited
+player.cut(state);
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let time = 0, last = 0, dirty = true, thumbsDirty = true, width = 1, height = 1, ratio = 1;
 let renderer = createRenderer(canvas);
 if (!renderer) { $('error').hidden = false; canvas.hidden = true; }
 
 /* ---------- Drawing ---------- */
-const uniforms = () => {
-  const pal = new Float32Array(18);
-  state.colors.forEach((c, i) => pal.set(toLab(c, state.hue), i * 3));
-  return { ...state, pal, count: state.colors.length, time, px: ratio,
-    frame: state.liveGrain ? Math.floor(time0 / 70) % 4096 : 1,
-    focus: [state.focusX, 1 - state.focusY] };
-};
+const uniforms = (look, level) => ({ ...look, time, level, px: ratio,
+  frame: look.liveGrain ? Math.floor(time0 / 70) % 4096 : 1,
+  focus: [look.focusX, 1 - look.focusY] });
 let time0 = 0; // real clock, for grain
 
+const cueThumbs = new Map(); // canvas to look, waiting to be drawn
+function drawThumb(c, look, extra) {
+  const w = c.width, h = c.height;
+  renderer.draw({ ...uniforms(look, 1), px: 1, grain: 0, grit: 0, halftone: 0, ...extra }, w, h, { thumb: true });
+  c.getContext('2d').drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
+}
 function drawThumbs() {
-  const w = 132, h = 88;
-  if (canvas.width < w || canvas.height < h) return;
-  document.querySelectorAll('#styles canvas').forEach((c, i) => {
-    renderer.draw({ ...uniforms(), style: i, px: 1, grain: 0, grit: 0, halftone: 0, ribs: 0, blur: 0, glow: 0, fringe: 0, vignette: 0, bands: 1 }, w, h, true);
-    c.getContext('2d').drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
-  });
+  if (canvas.width < 132 || canvas.height < 88) return;
+  if (thumbsDirty) document.querySelectorAll('#styles canvas').forEach((c, i) =>
+    drawThumb(c, resolve(state), { style: i, ribs: 0, blur: 0, glow: 0, fringe: 0, vignette: 0, bands: 1 }));
+  for (const [c, look] of cueThumbs) drawThumb(c, resolve(look));
+  cueThumbs.clear();
   thumbsDirty = false;
 }
-function draw() {
-  if (thumbsDirty && !full) drawThumbs();
-  renderer.draw(uniforms(), canvas.width, canvas.height);
+function draw(level = player.level()) {
+  if ((thumbsDirty || cueThumbs.size) && !full) drawThumbs();
+  for (const { look, alpha } of player.layers()) renderer.draw(uniforms(look, level), canvas.width, canvas.height, { alpha });
   dirty = false;
 }
 function resize() {
@@ -45,11 +47,13 @@ function resize() {
 }
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(now - last, 100) / 1000;
+  const passed = (now - last) / 1000, dt = Math.min(passed, .1);
   last = now;
-  if (playing) { time += dt * state.speed; time0 = now; }
+  const speed = player.layers().at(-1).look.speed;
+  if (playing) { time += dt * speed; time0 = now; }
+  tickShow(passed);
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; dirty = true; }
-  const moving = playing && (state.speed > 0 || (state.liveGrain && state.grain > 0));
+  const moving = player.busy() || cueThumbs.size || (playing && (speed > 0 || (state.liveGrain && state.grain > 0)));
   if (renderer && (dirty || moving)) draw();
 }
 
@@ -63,6 +67,7 @@ const inputs = {};
 let saveTimer;
 function changed(thumbs) {
   dirty = true;
+  lookEdited();
   if (thumbs) thumbsDirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }, 300);
@@ -92,7 +97,7 @@ function build() {
 
   for (const g of GROUPS) {
     const kids = g.note ? [el('p', { className: 'note', textContent: g.note })] : [];
-    for (const [key, label, min, max, step] of g.rows) {
+    for (const [key, label, min, max, step, initial] of g.rows) {
       const out = el('output');
       const input = el('input', { type: 'range', min, max, step, oninput() { state[key] = +input.value; show(); changed(SHAPES_THUMB.has(key)); } });
       const show = () => {
@@ -101,7 +106,9 @@ function build() {
         if (key === 'blur') canvas.classList.toggle('focusable', state.blur > 0);
       };
       inputs[key] = () => { input.value = state[key]; show(); };
-      kids.push(el('label', { className: 'row' }, label, input, out));
+      // Double-click anywhere on the row puts the default back.
+      const reset = () => { state[key] = initial; inputs[key](); changed(SHAPES_THUMB.has(key)); };
+      kids.push(el('label', { className: 'row', title: 'Double-click to reset', ondblclick: reset }, label, input, out));
     }
     if (g.check) {
       const [key, label] = g.check;
@@ -126,10 +133,11 @@ function sync() {
 
 /* ---------- Actions ---------- */
 function setPlaying(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; }
-function shuffle() { state = shuffled(state); sync(); changed(true); }
+function shuffle() { state = shuffled(state); player.cut(state); sync(); changed(true); }
 function savePng() {
   if (!renderer) return;
-  draw(); // same task as toBlob, so the buffer is still filled
+  draw(1); // same task as toBlob, so the buffer is still filled
+  dirty = true;
   canvas.toBlob(blob => {
     const a = el('a', { href: URL.createObjectURL(blob), download: 'halation.png' });
     a.click();
@@ -188,12 +196,18 @@ addEventListener('pointerdown', wake);
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') return leaveFull();
-  if (e.target.closest?.('input') || e.repeat) return;
-  const key = e.key.toLowerCase();
+  const key = e.key.toLowerCase(), field = e.target.closest?.('input, select');
+  if (e.repeat || (field && !['range', 'checkbox', 'color'].includes(field.type))) return;
+  if (['arrowright', 'pagedown', 'arrowleft', 'pageup'].includes(key)) { // also what slide clickers send
+    if (field || e.target.closest?.('[role=tab]')) return;
+    e.preventDefault();
+    return key === 'arrowright' || key === 'pagedown' ? go(1) : go(-1);
+  }
   if (key === 'f') full ? leaveFull() : enterFull();
   else if (key === 'r') shuffle();
   else if (key === 's') savePng();
-  else if (key === ' ' && !e.target.closest?.('button, summary')) { e.preventDefault(); setPlaying(!playing); }
+  else if (key === 'b' || key === '.') toggleBlackout();
+  else if (key === ' ' && !e.target.closest?.('button, summary, input')) { e.preventDefault(); setPlaying(!playing); }
 });
 
 /* ---------- Drag to focus ---------- */
@@ -213,15 +227,22 @@ canvas.addEventListener('pointerdown', e => {
   moveFocus(e);
 });
 canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) moveFocus(e); });
+canvas.addEventListener('dblclick', () => {
+  if (!state.blur) return;
+  ({ focusX: state.focusX, focusY: state.focusY } = defaults());
+  inputs.focusX(); inputs.focusY(); changed();
+});
 canvas.addEventListener('lostpointercapture', () => { $('ring').hidden = true; });
 
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer = null; });
 canvas.addEventListener('webglcontextrestored', () => { renderer = createRenderer(canvas); dirty = thumbsDirty = true; });
 
-build();
-sync();
-setPlaying(playing);
-new ResizeObserver(resize).observe(canvas);
-resize();
-if (history.state?.full) setFull(true); // page was reloaded in full view
-requestAnimationFrame(loop);
+function start() {
+  build();
+  sync();
+  setPlaying(playing);
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  if (history.state?.full) setFull(true); // page was reloaded in full view
+  requestAnimationFrame(loop);
+}
