@@ -1,8 +1,17 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "halation",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "halation", "database_id": "9e7c9998-1936-4942-a842-12b344d2dd67" }
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://halation.blinkelys.com",
+    "TEAM_DOMAIN": "https://blinkelys.cloudflareaccess.com",
+    "ACCESS_AUD": "eecdafd10085c2d9aa8b16d784833b1bb1e96ec22aa4c4131298dd9d206a7342"
+  }
 }
