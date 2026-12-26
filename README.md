@@ -16,6 +16,8 @@ The `public` folder is served by a Cloudflare Worker, set up in `wrangler.jsonc`
 
     npx wrangler deploy
 
+Online saving uses a small Worker (`worker/index.js`) and a D1 database. Cloudflare Access protects `/api` only, so the rest of the site is public. Who may sign in is set in the Access application called Halation. For your own copy, create a database with `worker/schema.sql`, an Access application for `/api`, and update the ids in `wrangler.jsonc`.
+
 ## Use
 
 Pick a style and colours in the right-hand panel, then adjust shape, motion, focus, grain and effects. Drag on the image to place the sharp area. Settings are kept in the browser. Double-click a slider to reset it, or the image to reset the sharp area.
@@ -30,7 +32,7 @@ The Show tab runs saved looks as cues:
 - Blackout fades the output to black without changing the cue.
 - Pause also holds automatic cues.
 
-Projects are saved in this browser only. Use Export to back one up or move it to another computer.
+Projects are always saved in the browser. Sign in from the Show tab to save them online as well and open them on other computers. If two browsers changed the same project, both versions are kept.
 
 | Key | Action |
 | --- | --- |
@@ -50,4 +52,5 @@ Projects are saved in this browser only. Use Export to back one up or move it to
 - `public/src/settings.js`: styles, palettes and slider definitions. Add a slider by adding a row and using its key as a uniform.
 - `public/src/player.js`: fades between looks, and black levels
 - `public/src/show.js`: projects, sequences, cues and the Show tab
+- `public/src/sync.js`: online saving
 - `public/src/app.js`: panel, full view and shortcuts

@@ -13,12 +13,13 @@ const text = (v, fallback) => typeof v === 'string' && v.trim() ? v.trim().slice
 const seconds = (v, fallback) => typeof v === 'number' && v >= 0 ? Math.min(v, 86400) : fallback;
 const list = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
 
-// Rebuilds a project from saved or imported data. Ids are renewed, so copies never clash.
-function readProject(raw) {
-  const p = { id: uid(), name: text(raw.name, 'Project'), blackFade: seconds(raw.blackFade, 1), sequences: [] };
+// Rebuilds a project from saved or imported data. Copies and imports get new ids, so they never clash.
+function readProject(raw, keepIds = false) {
+  const id = v => keepIds && typeof v === 'string' && /^[a-z0-9]{1,16}$/.test(v) ? v : uid();
+  const p = { id: id(raw.id), name: text(raw.name, 'Project'), blackFade: seconds(raw.blackFade, 1), sequences: [] };
   for (const s of list(raw.sequences)) {
-    const q = { id: uid(), name: text(s.name, 'Sequence'), loop: s.loop === true, cues: list(s.cues).map(c => ({
-      id: uid(), name: text(c.name, c.black ? 'Black' : 'Cue'), black: c.black === true,
+    const q = { id: id(s.id), name: text(s.name, 'Sequence'), loop: s.loop === true, cues: list(s.cues).map(c => ({
+      id: id(c.id), name: text(c.name, c.black ? 'Black' : 'Cue'), black: c.black === true,
       fade: seconds(c.fade, 2), hold: seconds(c.hold, null), look: c.black ? null : restore(c.look),
     })) };
     if (s.id && s.id === raw.current) p.current = q.id;
@@ -28,18 +29,29 @@ function readProject(raw) {
   p.current ??= p.sequences[0].id;
   return p;
 }
+// What the online copy looked like when this browser last saw it.
+const link = { owner: null, rev: 0, dirty: false };
 function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(SHOW_KEY)); } catch {}
-  const projects = list(raw?.projects).map(readProject);
+  const projects = list(raw?.projects).map(p => readProject(p, true));
+  if (raw?.link) Object.assign(link, raw.link);
   if (!projects.length) projects.push(newProject('Project 1'));
   return { projects, current: (projects[raw?.index] ?? projects[0]).id };
 }
 const show = load();
 let notice = '';
+let known = JSON.stringify(show.projects.map(({ current, ...p }) => p));
 function store() {
+  const now = JSON.stringify(content());
+  if (now !== known) { known = now; link.dirty = true; }
+  storeLocal();
+  if (link.dirty) push();
+}
+function storeLocal() {
+  known = JSON.stringify(content());
   try {
-    localStorage.setItem(SHOW_KEY, JSON.stringify({ index: show.projects.indexOf(project()), projects: show.projects }));
+    localStorage.setItem(SHOW_KEY, JSON.stringify({ index: show.projects.indexOf(project()), projects: show.projects, link }));
     notice = '';
   } catch { notice = 'Not saved: browser storage is full or blocked. Export the project.'; }
 }
@@ -162,7 +174,8 @@ function renderShow() {
             if (!show.projects.length) show.projects.push(newProject('Project 1'));
             pickProject(show.projects[0].id);
           }),
-          button('Export', exportProject), button('Import', () => importer.click())))),
+          button('Export', exportProject), button('Import', () => importer.click()))),
+      el('p', { className: 'note', id: 'saving' })),
     el('section', {}, el('h2', { textContent: 'Sequence' }),
       el('div', { className: 'pick' }, picker('Sequence', p.sequences, s.id, pickSequence),
         button('New', () => { const n = newSequence(freeName('Sequence', p.sequences)); p.sequences.push(n); pickSequence(n.id); })),
@@ -186,6 +199,7 @@ function renderShow() {
       el('div', { className: 'buttons' }, button('Add look', () => addCue(false)), button('Add black', () => addCue(true)))),
   );
   renderCues();
+  renderSaving();
 }
 const numberInput = (value, label, set, placeholder = '') => {
   const i = el('input', { type: 'number', min: 0, max: 86400, step: .5, value: value ?? '', placeholder, onchange() {
@@ -269,5 +283,3 @@ $('go').onclick = () => go(1);
 $('blackout').onclick = toggleBlackout;
 
 setTab('look');
-renderShow();
-start();

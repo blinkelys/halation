@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS shows (
+  email TEXT PRIMARY KEY,
+  rev INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  updated TEXT NOT NULL
+);
