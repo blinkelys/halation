@@ -16,17 +16,32 @@
   <p id="error" hidden>This page needs WebGL 2. Turn on hardware acceleration in your browser, or open it in a current version of Chrome, Firefox, Safari or Edge.</p>
 </main>
 <aside id="panel" aria-label="Settings">
-  <div id="controls"></div>
+  <div id="tabs" role="tablist">
+    <button id="tab-look" type="button" role="tab" aria-controls="controls">Look</button>
+    <button id="tab-show" type="button" role="tab" aria-controls="show">Show</button>
+  </div>
+  <div id="controls" class="page" role="tabpanel" aria-labelledby="tab-look"></div>
+  <div id="show" class="page" role="tabpanel" aria-labelledby="tab-show" hidden></div>
   <div id="actions">
     <button id="full" type="button" class="primary" title="Shortcut: F">Full view</button>
-    <button id="shuffle" type="button" title="Shortcut: R">Shuffle</button>
-    <button id="play" type="button" title="Shortcut: Space">Pause</button>
-    <button id="save" type="button" title="Shortcut: S">Save PNG</button>
+    <div id="look-actions" class="trio">
+      <button id="shuffle" type="button" title="Shortcut: R">Shuffle</button>
+      <button id="play" type="button" title="Shortcut: Space">Pause</button>
+      <button id="save" type="button" title="Shortcut: S">Save PNG</button>
+    </div>
+    <div id="show-actions" class="trio" hidden>
+      <button id="prev" type="button" title="Shortcut: Left arrow or Page Up">Previous</button>
+      <button id="go" type="button" title="Shortcut: Right arrow or Page Down">Go</button>
+      <button id="blackout" type="button" title="Shortcut: B" aria-pressed="false">Blackout</button>
+      <p id="status"></p>
+    </div>
   </div>
 </aside>
 <script src="src/shaders.js"></script>
 <script src="src/renderer.js"></script>
 <script src="src/settings.js"></script>
+<script src="src/player.js"></script>
 <script src="src/app.js"></script>
+<script src="src/show.js"></script>
 </body>
 </html>

@@ -79,7 +79,7 @@ in vec2 uv; out vec4 o;
 uniform sampler2D scene;
 uniform vec2 res, focus;
 uniform float px, frame, blur, sharp, glow, fringe, vignette, grain, grainSize, grit,
-  halftone, dotSize, bands, light, contrast, saturation;
+  halftone, dotSize, bands, light, contrast, saturation, level;
 
 float hash(ivec2 p, int s) {
   uvec3 v = uvec3(p, s) * 1664525u + 1013904223u;
@@ -141,5 +141,6 @@ void main() {
     float n = hash(g, int(frame)) + hash(g, int(frame) + 4099) - 1.;
     c += n * grain * .5 * (.35 + .65 * (1. - abs(2. * l - 1.)));
   }
-  o = vec4(c + (hash(ivec2(gl_FragCoord.xy), 3) - .5) / 255., 1.);
+  // Dither hides banding, but true black has to stay at zero.
+  o = vec4(clamp(c, 0., 1.) * level + (hash(ivec2(gl_FragCoord.xy), 3) - .5) / 255. * min(1., level * 20.), 1.);
 }`;

@@ -37,8 +37,8 @@ button { cursor: pointer; }
   transition: opacity .25s;
 }
 
-#panel { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
-#controls { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 20px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#panel { user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+.page { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 20px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 details { border-bottom: 1px solid var(--line); padding: 12px 0; }
 details:last-child { border-bottom: 0; }
 summary { cursor: pointer; font-size: 17px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
@@ -77,13 +77,49 @@ input[type=range]::-moz-range-thumb { width: 8px; height: 18px; border: 0; backg
 #palettes button { padding: 0; border: 0; background: none; font-size: 14px; text-align: left; }
 #palettes i { display: block; height: 22px; margin-bottom: 2px; }
 
-#count button, #actions button { padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: none; }
-#count button:hover, #actions button:hover { background: var(--well); }
-#count button:disabled { opacity: .45; cursor: default; background: none; }
-#actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 14px 20px max(18px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+#count button, #actions button, #show button.plain { padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: none; }
+#count button:hover, #actions button:hover, #show button.plain:hover { background: var(--well); }
+#count button:disabled, #show button.plain:disabled { opacity: .45; cursor: default; background: none; }
+#actions { display: grid; gap: 8px; padding: 14px 20px max(18px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 #actions button { padding-inline: 4px; }
-#actions .primary { grid-column: 1 / -1; padding: 11px; background: var(--ink); border-color: var(--ink); color: #fff; }
+#actions .primary { padding: 11px; background: var(--ink); border-color: var(--ink); color: #fff; }
 #actions .primary:hover { background: #333; }
+
+#tabs { display: grid; grid-template-columns: 1fr 1fr; }
+#tabs button { padding: 13px 20px; border: 0; background: var(--well); font-size: 17px; text-align: left; color: var(--soft); }
+#tabs button:focus-visible { outline-offset: -3px; }
+#tabs [aria-selected=true] { background: none; font-weight: 600; color: var(--ink); }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#blackout[aria-pressed=true] { background: #000; border-color: #000; color: #fff; }
+#status { grid-column: 1 / -1; margin: 0; min-height: 1.35em; color: var(--soft); font-size: 14px; }
+
+/* Show */
+#show section { border-bottom: 1px solid var(--line); padding: 12px 0; }
+#show section:last-child { border-bottom: 0; }
+#show h2 { margin: 0 0 8px; font-size: 17px; }
+#show details { border: 0; padding: 8px 0 0; }
+#show summary { font-size: 15px; font-weight: 400; }
+#show select, #show input[type=text], #show input[type=number] {
+  min-width: 0; width: 100%; height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 3px;
+  background: #e4e4e4; color: inherit; font: inherit;
+}
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.field { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 8px; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#cues { list-style: none; margin: 0 0 10px; padding: 0; }
+#cues li { border-radius: 3px; }
+#cues li.current { background: var(--well); padding-bottom: 8px; margin-block: 4px; }
+#cues .cue {
+  display: grid; grid-template-columns: 20px 54px minmax(0, 1fr) auto; gap: 8px; align-items: center;
+  width: 100%; padding: 5px 8px 5px 4px; border: 0; border-radius: 3px; background: none; text-align: left;
+}
+#cues .cue:hover { background: var(--well); }
+#cues .cue > :first-child { text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
+#cues canvas { display: block; width: 54px; height: 36px; background: #000; }
+#cues .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cues .current .name { font-weight: 600; }
+#cues .times { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+#cues .edit { padding: 6px 8px 0; }
 
 /* Full view */
 body.full { display: block; background: #000; }

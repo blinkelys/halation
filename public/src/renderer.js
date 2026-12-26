@@ -53,7 +53,8 @@ function createRenderer(canvas) {
   gl.bindVertexArray(gl.createVertexArray());
 
   // Draws into the lower-left w by h pixels of the canvas.
-  function draw(u, w, h, thumb) {
+  // alpha below 1 blends over what is already there, for crossfades.
+  function draw(u, w, h, { thumb = false, alpha = 1 } = {}) {
     const t = thumb ? small : main;
     t.size(w, h);
     gl.viewport(0, 0, w, h);
@@ -64,7 +65,13 @@ function createRenderer(canvas) {
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.generateMipmap(gl.TEXTURE_2D);
     use(finish, { ...u, scene: 0, res: [w, h] });
+    if (alpha < 1) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+      gl.blendColor(0, 0, 0, alpha);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
   }
   return { draw };
 }
