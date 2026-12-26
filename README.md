@@ -6,11 +6,15 @@ Plain HTML, CSS and JavaScript with WebGL 2. No dependencies and no build step.
 
 ## Run
 
-Open `index.html` in a browser, or serve the folder:
+Open `public/index.html` in a browser, or serve the folder:
 
-    python3 -m http.server
+    python3 -m http.server -d public
 
-It can be hosted as is on GitHub Pages or any static host.
+## Deploy
+
+The `public` folder is served by a Cloudflare Worker, set up in `wrangler.jsonc`:
+
+    npx wrangler deploy
 
 ## Use
 
@@ -26,7 +30,7 @@ Pick a style and colours in the right-hand panel, then adjust shape, motion, foc
 
 ## Code
 
-- `src/shaders.js`: gradient shader and finishing shader
-- `src/renderer.js`: WebGL setup and the two drawing passes
-- `src/settings.js`: styles, palettes and slider definitions. Add a slider by adding a row and using its key as a uniform.
-- `src/app.js`: panel, full view and shortcuts
+- `public/src/shaders.js`: gradient shader and finishing shader
+- `public/src/renderer.js`: WebGL setup and the two drawing passes
+- `public/src/settings.js`: styles, palettes and slider definitions. Add a slider by adding a row and using its key as a uniform.
+- `public/src/app.js`: panel, full view and shortcuts
